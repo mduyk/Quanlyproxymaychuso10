@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>GOD CONTROL - DELTA SYSTEM</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <style>
+        :root { --bg: #030305; --card: #0d0d1a; --cyan: #00f2ff; --red: #ff3e3e; --green: #00ff88; --gold: #ffcc00; --purple: #bc13fe; }
+        body { background: var(--bg); color: #e0e0e0; font-family: 'Segoe UI', sans-serif; margin: 0; padding: 10px; }
+        .box { background: var(--card); padding: 15px; border-radius: 12px; border: 1px solid #1a1a3a; margin-bottom: 15px; }
+        h3 { color: var(--cyan); margin: 0 0 10px 0; font-size: 14px; text-transform: uppercase; border-left: 4px solid var(--purple); padding-left: 10px; }
+        
+        /* Menu Tab */
+        .tabs { display: flex; gap: 5px; margin-bottom: 10px; overflow-x: auto; padding-bottom: 5px; sticky: top; }
+        .tab { padding: 12px 18px; background: #111126; border-radius: 8px; cursor: pointer; white-space: nowrap; font-size: 11px; border: 1px solid #222; color: #666; }
+        .tab.active { background: linear-gradient(135deg, var(--cyan), var(--purple)); color: #000; font-weight: bold; border: none; }
+
+        input, select, textarea { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid #222; background: #000; color: #fff; box-sizing: border-box; outline: none; }
+        button { border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; width: 100%; transition: 0.2s; font-size: 12px; }
+        
+        .btn-green { background: var(--green); color: #000; }
+        .btn-cyan { background: var(--cyan); color: #000; }
+        .btn-red { background: var(--red); color: #fff; }
+        .btn-purple { background: var(--purple); color: #fff; }
+
+        .log-item { padding: 10px; border-bottom: 1px solid #1a1a2e; font-size: 11px; background: #00000080; border-radius: 6px; margin-bottom: 5px; }
+        .status-badge { padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: bold; color: #000; }
+    </style>
+</head>
+<body>
+
+    <div class="tabs">
+        <div class="tab active" onclick="sw(1)">DUYỆT NẠP</div>
+        <div class="tab" onclick="sw(2)">USER & BAN</div>
+        <div class="tab" onclick="sw(3)">KHO KEY</div>
+        <div class="tab" onclick="sw(4)">LỊCH SỬ</div>
+        <div class="tab" onclick="sw(5)">SERVER</div>
+    </div>
+
+    <div id="p1" class="box">
+        <h3>💰 Yêu cầu nạp chờ duyệt</h3>
+        <div id="list-nap"><small>Đang đợi yêu cầu...</small></div>
+    </div>
+
+    <div id="p2" class="box" style="display:none;">
+        <h3>👤 Quản lý người dùng</h3>
+        <select id="sel-u-shop"><option value="users_shop1">Data Shop 1 (Delta)</option><option value="users_shop2">Data Shop 2 (Giá rẻ)</option></select>
+        
+        <div style="border:1px solid var(--green); padding:10px; border-radius:8px; margin-bottom:10px;">
+            <small style="color:var(--green)">[+] TẠO TÀI KHOẢN MỚI</small>
+            <input type="text" id="add-u" placeholder="Tên đăng nhập...">
+            <input type="text" id="add-p" placeholder="Mật khẩu...">
+            <button class="btn-green" onclick="createNewUser()">TẠO NGAY</button>
+        </div>
+
+        <div style="border:1px solid var(--purple); padding:10px; border-radius:8px;">
+            <small style="color:var(--purple)">[⚙️] SOI & CHỈNH SỬA</small>
+            <div style="display:flex; gap:5px;">
+                <input type="text" id="search-u" placeholder="Nhập tên khách...">
+                <button onclick="checkUser()" style="width:70px; background:var(--purple)">SOI</button>
+            </div>
+            <div id="user-info" style="display:none; margin-top:10px; padding:10px; background:#1a1a2e; border-radius:8px;">
+                <div id="user-det" style="font-size:12px; margin-bottom:10px;"></div>
+                <input type="number" id="edit-bal" placeholder="Số dư mới...">
+                <input type="text" id="edit-pass" placeholder="Mật khẩu mới...">
+                <div style="display:flex; gap:5px;">
+                    <button class="btn-cyan" onclick="updateUser()">CẬP NHẬT</button>
+                    <button id="btn-ban" class="btn-red" onclick="toggleBan()"></button>
+                </div>
+                <button onclick="deleteUser()" style="background:none; color:var(--red); font-size:10px; margin-top:10px;">XÓA VĨNH VIỄN TÀI KHOẢN</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="p3" class="box" style="display:none;">
+        <h3>🔑 Quản lý kho Key</h3>
+        <select id="sel-k-shop"><option value="shop1">Kho Shop 1</option><option value="shop2">Kho Shop 2</option></select>
+        <select id="sel-k-pkg">
+            <option value="ngay">Gói Ngày</option><option value="tuan">Gói Tuần</option><option value="thang">Gói Tháng</option><option value="nam">Gói Năm</option>
+            <option value="rd_tuan">Random Tuần (Shop 1)</option><option value="rd_thang">Random Tháng (Shop 1)</option><option value="rd_nam">Random Năm (Shop 1)</option>
+        </select>
+        <textarea id="k-input" rows="5" placeholder="Mỗi dòng 1 key..."></textarea>
+        <button class="btn-cyan" onclick="addKeys()">+ NHẬP KHO</button>
+        <div id="k-stats" style="margin-top:10px; color:var(--cyan); font-size:11px;"></div>
+    </div>
+
+    <div id="p4" class="box" style="display:none;">
+        <h3>🔔 Giao dịch gần nhất</h3>
+        <div id="list-mua" style="max-height: 50vh; overflow-y: auto;"></div>
+        <button class="btn-red" onclick="clearLogs()" style="margin-top:10px;">XÓA SẠCH LỊCH SỬ (DỌN RÁC)</button>
+    </div>
+
+    <div id="p5" class="box" style="display:none;">
+        <h3>⚙️ Trạng thái máy chủ</h3>
+        <div class="log-item">SHOP 1: <b id="st1">...</b> <button onclick="setShop('shop1','Online')" class="btn-green" style="width:60px">MỞ</button> <button onclick="setShop('shop1','Offline')" class="btn-red" style="width:60px">KHOÁ</button></div>
+        <div class="log-item">SHOP 2: <b id="st2">...</b> <button onclick="setShop('shop2','Online')" class="btn-green" style="width:60px">MỞ</button> <button onclick="setShop('shop2','Offline')" class="btn-red" style="width:60px">KHOÁ</button></div>
+        
+        <h3>📣 Thông báo toàn Web</h3>
+        <input type="text" id="sys-notice" placeholder="Nội dung chạy chữ...">
+        <button class="btn-purple" onclick="updateNotice()">CẬP NHẬT THÔNG BÁO</button>
+        
+        <h3>📊 Thống kê Counters (Người trượt Random)</h3>
+        <div id="pity-stats" style="font-size:11px; color:var(--gold)"></div>
+    </div>
+
+<script>
+    const config = { apiKey: "AIzaSyBk6R1TDZeAxh37JQLgL_6Wl0v8m8Sg0", databaseURL: "https://shopctv-61f96-default-rtdb.asia-southeast1.firebasedatabase.app/" };
+    firebase.initializeApp(config); const db = firebase.database();
+
+    function sw(n) {
+        for(let i=1;i<=5;i++) document.getElementById('p'+i).style.display = (i===n?'block':'none');
+        document.querySelectorAll('.tab').forEach((t,idx) => t.className = (idx+1===n?'tab active':'tab'));
+    }
+
+    // --- DUYỆT NẠP ---
+    db.ref('bank_requests').on('value', s => {
+        const d = document.getElementById('list-nap'); d.innerHTML = "";
+        s.forEach(c => {
+            const v = c.val(); if(v.status==='Pending') {
+                d.innerHTML += `<div class="log-item" style="display:flex; justify-content:space-between">
+                    <div><b>${v.user}</b> (${v.shop})<br><span style="color:var(--gold)">+${Number(v.amount).toLocaleString()}đ</span></div>
+                    <div><button class="btn-green" onclick="appr('${v.id}','${v.user}',${v.amount},'${v.shop}')" style="width:40px">✔</button>
+                    <button class="btn-red" onclick="db.ref('bank_requests/${v.id}').update({status:'Fail'})" style="width:40px">X</button></div>
+                </div>`;
+            }
+        });
+    });
+    function appr(id,u,a,s) { db.ref(s+'/'+u+'/balance').transaction(c=>(c||0)+Number(a), (e,m)=>{ if(m) db.ref('bank_requests/'+id).update({status:'Success'}); }); }
+
+    // --- QUẢN LÝ USER ---
+    let curU = '', curS = '', isBan = false;
+    function checkUser() {
+        curS = document.getElementById('sel-u-shop').value;
+        curU = document.getElementById('search-u').value.trim().toLowerCase();
+        db.ref(curS+'/'+curU).once('value', s => {
+            const v = s.val(); if(!v) return alert("Không tìm thấy!");
+            document.getElementById('user-info').style.display = 'block';
+            isBan = v.status === 'Banned';
+            document.getElementById('user-det').innerHTML = `Khách: <b>${curU}</b> | Trạng thái: <b style="color:${isBan?'red':'green'}">${v.status||'Active'}</b><br>Pass: ${v.password}`;
+            document.getElementById('edit-bal').value = v.balance;
+            document.getElementById('edit-pass').value = v.password;
+            document.getElementById('btn-ban').innerText = isBan ? "GỠ CẤM" : "CẤM USER";
+        });
+    }
+    function createNewUser() {
+        const u = document.getElementById('add-u').value.trim().toLowerCase(), p = document.getElementById('add-p').value.trim(), s = document.getElementById('sel-u-shop').value;
+        if(!u || !p) return;
+        db.ref(s+'/'+u).set({password:p, balance:0, time:new Date().toLocaleString()}).then(()=>alert("Đã tạo!"));
+    }
+    function updateUser() {
+        const p = document.getElementById('edit-pass').value, b = document.getElementById('edit-bal').value;
+        db.ref(curS+'/'+curU).update({password:p, balance:Number(b)}).then(()=>alert("Xong!"));
+    }
+    function toggleBan() { db.ref(curS+'/'+curU).update({status: isBan?'Active':'Banned'}).then(()=>checkUser()); }
+    function deleteUser() { if(confirm("Xóa vĩnh viễn?")) db.ref(curS+'/'+curU).remove().then(()=>document.getElementById('user-info').style.display='none'); }
+
+    // --- KHO KEY ---
+    function addKeys() {
+        const s = document.getElementById('sel-k-shop').value, p = document.getElementById('sel-k-pkg').value, txt = document.getElementById('k-input').value;
+        if(!txt.trim()) return;
+        let ks = txt.split('\n').map(k=>k.trim()).filter(k=>k!=="");
+        let up = {}; ks.forEach(k => { const id = db.ref('keys/'+s+'/'+p).push().key; up[id] = k; });
+        db.ref('keys/'+s+'/'+p).update(up).then(()=>alert("Đã nhập "+ks.length+" key"));
+    }
+    db.ref('keys').on('value', s => {
+        const d = s.val() || {}; let h = "";
+        for(let shop in d) for(let pkg in d[shop]) h += `${shop}-${pkg}: ${Object.keys(d[shop][pkg]).length} | `;
+        document.getElementById('k-stats').innerText = h;
+    });
+
+    // --- SERVER & LỊCH SỬ ---
+    db.ref('system').on('value', s => {
+        const v = s.val() || {};
+        document.getElementById('st1').innerText = v.shop1 || 'Online';
+        document.getElementById('st2').innerText = v.shop2 || 'Online';
+        document.getElementById('sys-notice').value = v.notice || "";
+        let ph = "Pity: "; for(let p in v.counters) ph += `${p}(${v.counters[p]}) `;
+        document.getElementById('pity-stats').innerText = ph;
+    });
+    function setShop(sh, st) { db.ref('system/'+sh).set(st); }
+    function updateNotice() { db.ref('system/notice').set(document.getElementById('sys-notice').value); }
+
+    db.ref('history_keys').on('value', s => {
+        const d = document.getElementById('list-mua'); d.innerHTML = "";
+        let logs = []; s.forEach(u => u.forEach(l => { let v = l.val(); v.name = u.key; logs.push(v); }));
+        logs.sort((a,b)=>b.time>a.time?1:-1).slice(0,40).forEach(l => {
+            d.innerHTML += `<div class="log-item"><b>${l.name}</b> mua <b>${l.key}</b><br><small>${l.time} - ${l.status||''}</small></div>`;
+        });
+    });
+    function clearLogs() { if(confirm("Dọn dẹp database?")) db.ref('history_keys').remove(); }
+</script>
+</body>
+</html>
